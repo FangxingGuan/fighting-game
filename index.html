@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚔️ 武士对决 - 格斗游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .player-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .player1 .player-name { color: #4ecdc4; }
+        .player2 .player-name { color: #ff6b6b; }
+        
+        .health-bar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #555;
+        }
+        
+        .health-fill {
+            height: 100%;
+            transition: width 0.3s;
+            border-radius: 8px;
+        }
+        
+        .player1 .health-fill { background: linear-gradient(90deg, #4ecdc4, #44a08d); }
+        .player2 .health-fill { background: linear-gradient(90deg, #ff6b6b, #ee5a5a); }
+        
+        .weapon-display {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .weapon-icon {
+            font-size: 1.5em;
+            padding: 5px 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .weapon-icon:hover { transform: scale(1.1); }
+        .weapon-icon.active { background: rgba(255,215,0,0.3); box-shadow: 0 0 10px gold; }
+        
+        .arena {
+            position: relative;
+            height: 500px;
+            background: linear-gradient(180deg, #2d3436 0%, #000 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid #444;
+        }
+        
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(180deg, #5d4e37 0%, #3d3428 100%);
+        }
+        
+        .platform {
+            position: absolute;
+            background: linear-gradient(180deg, #6d5e47 0%, #4d4038 100%);
+            border-radius: 5px;
+        }
+        
+        .fighter {
+            position: absolute;
+            width: 60px;
+            height: 100px;
+            transition: none;
+        }
+        
+        .fighter-body {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .fighter-head {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .fighter-torso {
+            width: 25px;
+            height: 40px;
+            position: absolute;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px;
+        }
+        
+        .fighter-arm {
+            width: 8px;
+            height: 35px;
+            position: absolute;
+            top: 30px;
+            border-radius: 4px;
+            transform-origin: top center;
+            transition: transform 0.1s;
+        }
+        
+        .fighter-arm.left { left: 8px; }
+        .fighter-arm.right { right: 8px; }
+        
+        .fighter-leg {
+            width: 10px;
+            height: 35px;
+            position: absolute;
+            bottom: 0;
+            border-radius: 5px;
+        }
+        
+        .fighter-leg.left { left: 15px; }
+        .fighter-leg.right { right: 15px; }
+        
+        .player1-fighter .fighter-head { background: linear-gradient(180deg, #4ecdc4, #44a08d); }
+        .player1-fighter .fighter-torso { background: linear-gradient(180deg, #4ecdc4, #2c8c85); }
+        .player1-fighter .fighter-arm { background: #3ba99c; }
+        .player1-fighter .fighter-leg { background: #2c7873; }
+        
+        .player2-fighter .fighter-head { background: linear-gradient(180deg, #ff6b6b, #ee5a5a); }
+        .player2-fighter .fighter-torso { background: linear-gradient(180deg, #ff6b6b, #cc5555); }
+        .player2-fighter .fighter-arm { background: #dd5555; }
+        .player2-fighter .fighter-leg { background: #aa4444; }
+        
+        .weapon-sprite {
+            position: absolute;
+            font-size: 2em;
+            transform-origin: bottom center;
+            transition: transform 0.1s;
+            pointer-events: none;
+        }
+        
+        .sword-sprite {
+            top: 20px;
+            right: -25px;
+        }
+        
+        .bow-sprite {
+            top: 25px;
+            right: -20px;
+        }
+        
+        .arrow {
+            position: absolute;
+            width: 30px;
+            height: 4px;
+            background: linear-gradient(90deg, #8b4513, #ffd700);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: -8px;
+            top: -3px;
+            border: 5px solid transparent;
+            border-left: 8px solid #ffd700;
+        }
+        
+        .hit-effect {
+            position: absolute;
+            font-size: 1.5em;
+            animation: hitPop 0.5s ease-out forwards;
+            pointer-events: none;
+            color: #ff0;
+            text-shadow: 0 0 10px #ff0;
+        }
+        
+        @keyframes hitPop {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-30px) scale(1.5); }
+        }
+        
+        .attacking .fighter-arm.right {
+            transform: rotate(-90deg);
+        }
+        
+        .controls-panel {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 10px;
+        }
+        
+        .control-group {
+            text-align: center;
+            color: white;
+        }
+        
+        .control-group h3 {
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        
+        .key-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin: 5px 0;
+        }
+        
+        .key {
+            width: 40px;
+            height: 35px;
+            background: linear-gradient(180deg, #555 0%, #333 100%);
+            border: 2px solid #666;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            color: #fff;
+        }
+        
+        .key.wide { width: 80px; }
+        
+        .game-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            color: white;
+            text-shadow: 0 0 20px rgba(0,0,0,0.8);
+            z-index: 100;
+            text-align: center;
+            display: none;
+        }
+        
+        .game-message.show { display: block; animation: pulse 1s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+        
+        .restart-btn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .restart-btn:hover { transform: scale(1.05); }
+        
+        .mobile-controls {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 10px;
+            background: rgba(0,0,0,0.8);
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-controls { display: flex; justify-content: space-between; }
+            .controls-panel { display: none; }
+            .arena { height: 350px; }
+        }
+        
+        .mobile-btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .mobile-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.5em;
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        
+        .mobile-btn:active { background: rgba(255,255,255,0.4); }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="player-info player1">
+                <span class="player-name">玩家1 (青)</span>
+                <div class="health-bar">
+                    <div class="health-fill" id="health1" style="width: 100%"></div>
+                </div>
+                <div class="weapon-display">
+                    <span class="weapon-icon active" data-weapon="sword" data-player="1">⚔️</span>
+                    <span class="weapon-icon" data-weapon="bow" data-player="1">🏹</span>
+                </div>
+            </div>
+            <div style="color: white; font-size: 1.5em;">VS</div>
+            <div class="player-info player2">
+                <div class="weapon-display">
+                    <span class="weapon-icon active" data-weapon="sword" data-player="2">⚔️</span>
+                    <span class="weapon-icon" data-weapon="bow" data-player="2">🏹</span>
+                </div>
+                <div class="health-bar">
+                    <div class="health-fill" id="health2" style="width: 100%"></div>
+                </div>
+                <span class="player-name">玩家2 (红)</span>
+            </div>
+        </div>
+        
+        <div class="arena" id="arena">
+            <div class="platform" style="width: 150px; height: 20px; left: 100px; bottom: 180px;"></div>
+            <div class="platform" style="width: 150px; height: 20px; right: 100px; bottom: 180px;"></div>
+            <div class="platform" style="width: 200px; height: 20px; left: 50%; transform: translateX(-50%); bottom: 280px;"></div>
+            <div class="ground"></div>
+            
+            <div class="fighter player1-fighter" id="fighter1">
+                <div class="fighter-body">
+                    <div class="fighter-head"></div>
+                    <div class="fighter-torso"></div>
+                    <div class="fighter-arm left"></div>
+                    <div class="fighter-arm right"></div>
+                    <div class="fighter-leg left"></div>
+                    <div class="fighter-leg right"></div>
+                </div>
+                <div class="weapon-sprite sword-sprite" id="weapon1">⚔️</div>
+            </div>
+            
+            <div class="fighter player2-fighter" id="fighter2">
+                <div class="fighter-body">
+                    <div class="fighter-head"></div>
+                    <div class="fighter-torso"></div>
+                    <div class="fighter-arm left"></div>
+                    <div class="fighter-arm right"></div>
+                    <div class="fighter-leg left"></div>
+                    <div class="fighter-leg right"></div>
+                </div>
+                <div class="weapon-sprite sword-sprite" id="weapon2">⚔️</div>
+            </div>
+            
+            <div class="game-message" id="gameMessage">
+                <div id="messageText"></div>
+                <button class="restart-btn" onclick="restartGame()">重新开始</button>
+            </div>
+        </div>
+        
+        <div class="controls-panel">
+            <div class="control-group">
+                <h3>🟢 玩家1</h3>
+                <div class="key-row"><div class="key">W</div></div>
+                <div class="key-row">
+                    <div class="key">A</div>
+                    <div class="key">S</div>
+                    <div class="key">D</div>
+                </div>
+                <div class="key-row">
+                    <div class="key">F</div><span style="color:#888;margin:0 5px">攻击</span>
+                    <div class="key">G</div><span style="color:#888">切换武器</span>
+                </div>
+            </div>
+            <div class="control-group" style="color: #888;">
+                <h3>⚔️ 剑：近战高伤害</h3>
+                <h3>🏹 弓：远程射箭</h3>
+            </div>
+            <div class="control-group">
+                <h3>🔴 玩家2</h3>
+                <div class="key-row"><div class="key">↑</div></div>
+                <div class="key-row">
+                    <div class="key">←</div>
+                    <div class="key">↓</div>
+                    <div class="key">→</div>
+                </div>
+                <div class="key-row">
+                    <div class="key">.</div><span style="color:#888;margin:0 5px">攻击</span>
+                    <div class="key">/</div><span style="color:#888">切换武器</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-controls">
+        <div class="mobile-btn-group">
+            <button class="mobile-btn" data-action="left1">←</button>
+            <button class="mobile-btn" data-action="right1">→</button>
+            <button class="mobile-btn" data-action="jump1">↑</button>
+            <button class="mobile-btn" data-action="attack1">⚔️</button>
+            <button class="mobile-btn" data-action="switch1">🔄</button>
+        </div>
+        <div class="mobile-btn-group">
+            <button class="mobile-btn" data-action="switch2">🔄</button>
+            <button class="mobile-btn" data-action="attack2">⚔️</button>
+            <button class="mobile-btn" data-action="jump2">↑</button>
+            <button class="mobile-btn" data-action="left2">←</button>
+            <button class="mobile-btn" data-action="right2">→</button>
+        </div>
+    </div>
+
+    <script>
+        const arena = document.getElementById('arena');
+        const arenaRect = arena.getBoundingClientRect();
+        
+        const players = {
+            1: {
+                el: document.getElementById('fighter1'),
+                weaponEl: document.getElementById('weapon1'),
+                healthEl: document.getElementById('health1'),
+                x: 100,
+                y: 0,
+                vx: 0,
+                vy: 0,
+                health: 100,
+                weapon: 'sword',
+                facing: 1,
+                isJumping: false,
+                isAttacking: false,
+                attackCooldown: 0
+            },
+            2: {
+                el: document.getElementById('fighter2'),
+                weaponEl: document.getElementById('weapon2'),
+                healthEl: document.getElementById('health2'),
+                x: 500,
+                y: 0,
+                vx: 0,
+                vy: 0,
+                health: 100,
+                weapon: 'sword',
+                facing: -1,
+                isJumping: false,
+                isAttacking: false,
+                attackCooldown: 0
+            }
+        };
+        
+        const platforms = [
+            { x: 100, y: 180, w: 150, h: 20 },
+            { x: 450, y: 180, w: 150, h: 20 },
+            { x: 250, y: 280, w: 200, h: 20 }
+        ];
+        
+        const arrows = [];
+        const keys = {};
+        let gameOver = false;
+        
+        const GRAVITY = 0.8;
+        const JUMP_FORCE = -15;
+        const MOVE_SPEED = 6;
+        const GROUND_Y = 80;
+        const SWORD_DAMAGE = 20;
+        const ARROW_DAMAGE = 12;
+        const ARROW_SPEED = 12;
+        
+        document.addEventListener('keydown', e => {
+            keys[e.key.toLowerCase()] = true;
+            keys[e.key] = true;
+        });
+        
+        document.addEventListener('keyup', e => {
+            keys[e.key.toLowerCase()] = false;
+            keys[e.key] = false;
+        });
+        
+        // Mobile controls
+        document.querySelectorAll('.mobile-btn').forEach(btn => {
+            const action = btn.dataset.action;
+            btn.addEventListener('touchstart', e => {
+                e.preventDefault();
+                handleMobileAction(action, true);
+            });
+            btn.addEventListener('touchend', e => {
+                e.preventDefault();
+                handleMobileAction(action, false);
+            });
+        });
+        
+        function handleMobileAction(action, isDown) {
+            const keyMap = {
+                'left1': 'a', 'right1': 'd', 'jump1': 'w',
+                'left2': 'ArrowLeft', 'right2': 'ArrowRight', 'jump2': 'ArrowUp'
+            };
+            if (keyMap[action]) {
+                keys[keyMap[action]] = isDown;
+            } else if (isDown) {
+                if (action === 'attack1') attack(1);
+                else if (action === 'attack2') attack(2);
+                else if (action === 'switch1') switchWeapon(1);
+                else if (action === 'switch2') switchWeapon(2);
+            }
+        }
+        
+        // Weapon switching
+        document.querySelectorAll('.weapon-icon').forEach(icon => {
+            icon.addEventListener('click', () => {
+                const player = parseInt(icon.dataset.player);
+                const weapon = icon.dataset.weapon;
+                setWeapon(player, weapon);
+            });
+        });
+        
+        function setWeapon(playerNum, weapon) {
+            const player = players[playerNum];
+            player.weapon = weapon;
+            player.weaponEl.textContent = weapon === 'sword' ? '⚔️' : '🏹';
+            
+            document.querySelectorAll(`.weapon-icon[data-player="${playerNum}"]`).forEach(icon => {
+                icon.classList.toggle('active', icon.dataset.weapon === weapon);
+            });
+        }
+        
+        function switchWeapon(playerNum) {
+            const player = players[playerNum];
+            setWeapon(playerNum, player.weapon === 'sword' ? 'bow' : 'sword');
+        }
+        
+        function attack(playerNum) {
+            const player = players[playerNum];
+            if (player.attackCooldown > 0 || gameOver) return;
+            
+            player.isAttacking = true;
+            player.el.classList.add('attacking');
+            
+            if (player.weapon === 'sword') {
+                player.attackCooldown = 20;
+                // Check sword hit
+                const otherNum = playerNum === 1 ? 2 : 1;
+                const other = players[otherNum];
+                const dx = other.x - player.x;
+                const dy = Math.abs(other.y - player.y);
+                
+                if (Math.abs(dx) < 80 && dy < 50 && Math.sign(dx) === player.facing) {
+                    dealDamage(otherNum, SWORD_DAMAGE);
+                    showHitEffect(other.x + 30, other.y + 50, '💥');
+                }
+            } else {
+                player.attackCooldown = 30;
+                // Shoot arrow
+                arrows.push({
+                    x: player.x + 30 + player.facing * 20,
+                    y: player.y + 50,
+                    vx: ARROW_SPEED * player.facing,
+                    owner: playerNum
+                });
+            }
+            
+            setTimeout(() => {
+                player.isAttacking = false;
+                player.el.classList.remove('attacking');
+            }, 150);
+        }
+        
+        function dealDamage(playerNum, damage) {
+            const player = players[playerNum];
+            player.health = Math.max(0, player.health - damage);
+            player.healthEl.style.width = player.health + '%';
+            
+            if (player.health <= 0) {
+                endGame(playerNum === 1 ? 2 : 1);
+            }
+        }
+        
+        function showHitEffect(x, y, text) {
+            const effect = document.createElement('div');
+            effect.className = 'hit-effect';
+            effect.textContent = text;
+            effect.style.left = x + 'px';
+            effect.style.bottom = y + 'px';
+            arena.appendChild(effect);
+            setTimeout(() => effect.remove(), 500);
+        }
+        
+        function endGame(winner) {
+            gameOver = true;
+            const msg = document.getElementById('gameMessage');
+            const text = document.getElementById('messageText');
+            text.innerHTML = `🏆 玩家${winner} 获胜！`;
+            msg.classList.add('show');
+        }
+        
+        function restartGame() {
+            gameOver = false;
+            document.getElementById('gameMessage').classList.remove('show');
+            
+            players[1].health = 100;
+            players[1].x = 100;
+            players[1].y = 0;
+            players[1].vx = 0;
+            players[1].vy = 0;
+            
+            players[2].health = 100;
+            players[2].x = 500;
+            players[2].y = 0;
+            players[2].vx = 0;
+            players[2].vy = 0;
+            
+            document.getElementById('health1').style.width = '100%';
+            document.getElementById('health2').style.width = '100%';
+            
+            arrows.length = 0;
+            document.querySelectorAll('.arrow').forEach(a => a.remove());
+        }
+        
+        function checkPlatformCollision(player) {
+            for (const plat of platforms) {
+                if (player.vy >= 0 &&
+                    player.x + 30 > plat.x && player.x + 30 < plat.x + plat.w &&
+                    player.y >= plat.y - 5 && player.y <= plat.y + 10) {
+                    player.y = plat.y;
+                    player.vy = 0;
+                    player.isJumping = false;
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        function update() {
+            if (gameOver) {
+                requestAnimationFrame(update);
+                return;
+            }
+            
+            // Player 1 controls
+            if (keys['a']) { players[1].vx = -MOVE_SPEED; players[1].facing = -1; }
+            else if (keys['d']) { players[1].vx = MOVE_SPEED; players[1].facing = 1; }
+            else players[1].vx = 0;
+            
+            if (keys['w'] && !players[1].isJumping) {
+                players[1].vy = JUMP_FORCE;
+                players[1].isJumping = true;
+            }
+            if (keys['f']) attack(1);
+            if (keys['g']) { switchWeapon(1); keys['g'] = false; }
+            
+            // Player 2 controls
+            if (keys['ArrowLeft']) { players[2].vx = -MOVE_SPEED; players[2].facing = -1; }
+            else if (keys['ArrowRight']) { players[2].vx = MOVE_SPEED; players[2].facing = 1; }
+            else players[2].vx = 0;
+            
+            if (keys['ArrowUp'] && !players[2].isJumping) {
+                players[2].vy = JUMP_FORCE;
+                players[2].isJumping = true;
+            }
+            if (keys['.']) attack(2);
+            if (keys['/']) { switchWeapon(2); keys['/'] = false; }
+            
+            // Update players
+            for (const num of [1, 2]) {
+                const p = players[num];
+                
+                p.vy += GRAVITY;
+                p.x += p.vx;
+                p.y += p.vy;
+                
+                // Ground collision
+                if (p.y <= GROUND_Y) {
+                    p.y = GROUND_Y;
+                    p.vy = 0;
+                    p.isJumping = false;
+                }
+                
+                // Platform collision
+                checkPlatformCollision(p);
+                
+                // Bounds
+                p.x = Math.max(0, Math.min(arena.clientWidth - 60, p.x));
+                
+                // Cooldown
+                if (p.attackCooldown > 0) p.attackCooldown--;
+                
+                // Render
+                p.el.style.left = p.x + 'px';
+                p.el.style.bottom = p.y + 'px';
+                p.el.style.transform = `scaleX(${p.facing})`;
+            }
+            
+            // Update arrows
+            for (let i = arrows.length - 1; i >= 0; i--) {
+                const arrow = arrows[i];
+                arrow.x += arrow.vx;
+                
+                // Check hit
+                const targetNum = arrow.owner === 1 ? 2 : 1;
+                const target = players[targetNum];
+                if (Math.abs(arrow.x - target.x - 30) < 40 && Math.abs(arrow.y - target.y - 50) < 50) {
+                    dealDamage(targetNum, ARROW_DAMAGE);
+                    showHitEffect(target.x + 30, target.y + 50, '🎯');
+                    if (arrow.el) arrow.el.remove();
+                    arrows.splice(i, 1);
+                    continue;
+                }
+                
+                // Out of bounds
+                if (arrow.x < 0 || arrow.x > arena.clientWidth) {
+                    if (arrow.el) arrow.el.remove();
+                    arrows.splice(i, 1);
+                    continue;
+                }
+                
+                // Render arrow
+                if (!arrow.el) {
+                    arrow.el = document.createElement('div');
+                    arrow.el.className = 'arrow';
+                    arena.appendChild(arrow.el);
+                }
+                arrow.el.style.left = arrow.x + 'px';
+                arrow.el.style.bottom = arrow.y + 'px';
+                arrow.el.style.transform = arrow.vx < 0 ? 'scaleX(-1)' : '';
+            }
+            
+            requestAnimationFrame(update);
+        }
+        
+        update();
+    </script>
+</body>
+</html>
